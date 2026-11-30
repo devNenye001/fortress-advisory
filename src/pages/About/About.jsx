@@ -279,7 +279,7 @@ export default function About() {
             className="about-banner__wrap"
           >
             <img 
-              src="/about-hands.jpg" 
+              src="/about-page-pic.jpg" 
               alt="Fortress Advisory Collaboration" 
               className="about-banner__img"
             />
@@ -377,7 +377,7 @@ export default function About() {
             >
               <div className="about-industries__img-wrap">
                 <img 
-                  src="/about-industries.jpg" 
+                  src="/industries-served.jpg" 
                   alt="Industries Served" 
                   className="about-industries__img"
                 />
