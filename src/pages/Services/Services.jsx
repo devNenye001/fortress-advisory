@@ -196,7 +196,7 @@ export default function Services() {
             transition={{ duration: 0.6 }}
             className="services-intro__title"
           >
-            Practical Expertise. Stronger Governance.<br />
+            Practical Expertise.&nbsp; Stronger&nbsp;Governance.<br className="services-intro__br" />
             Lasting Integrity.
           </motion.h2>
         </div>

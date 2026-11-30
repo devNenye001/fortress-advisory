@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Mail, CheckCircle2 } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { addSubscriber } from '../../utils/adminData'
 import './Footer.css'
 
 export default function Footer() {
@@ -11,6 +12,7 @@ export default function Footer() {
   const handleSubscribe = (e) => {
     e.preventDefault()
     if (email && email.includes('@')) {
+      addSubscriber(email)
       setSubscribed(true)
       setEmail('')
       setTimeout(() => setSubscribed(false), 4000)
@@ -75,11 +77,6 @@ export default function Footer() {
               <li>
                 <Link to="/contact" className="footer__link">
                   Contact Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/reviews" className="footer__link">
-                  Reviews
                 </Link>
               </li>
             </ul>

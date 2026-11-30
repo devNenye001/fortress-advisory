@@ -13,6 +13,8 @@ import BlogDetail from './pages/BlogDetail/BlogDetail'
 import FAQs from './pages/FAQs/FAQs'
 import Contact from './pages/Contact/Contact'
 import NotFound from './pages/NotFound/NotFound'
+import AdminLogin from './pages/Admin/AdminLogin'
+import AdminDashboard from './pages/Admin/AdminDashboard'
 
 function AnimatedAppRoutes() {
   const location = useLocation()
@@ -30,23 +32,38 @@ function AnimatedAppRoutes() {
         <Route path="/faqs" element={<FAQs />} />
         <Route path="/faq" element={<FAQs />} />
         <Route path="/contact" element={<Contact />} />
-        {/* All other routes show 404 Not Found since design is not yet provided */}
+        
+        {/* Admin Portal Routes */}
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/*" element={<AdminDashboard />} />
+
+        {/* 404 Not Found */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </PageTransition>
   )
 }
 
+function AppShell() {
+  const location = useLocation()
+  const isAdmin = location.pathname.startsWith('/admin')
+
+  return (
+    <div className={`app-container ${isAdmin ? 'app-container--admin' : ''}`}>
+      {!isAdmin && <Navbar />}
+      <main className={`app-main ${isAdmin ? 'app-main--admin' : ''}`}>
+        <AnimatedAppRoutes />
+      </main>
+      {!isAdmin && <Footer />}
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <div className="app-container">
-        <Navbar />
-        <main className="app-main">
-          <AnimatedAppRoutes />
-        </main>
-        <Footer />
-      </div>
+      <AppShell />
     </BrowserRouter>
   )
 }

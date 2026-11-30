@@ -782,13 +782,13 @@
 @media (min-width: 1024px) {
   .about-profile {
     display: grid;
-    grid-template-columns: 1.1fr 0.9fr;
+    grid-template-columns: 1.2fr 0.8fr;
     gap: 64px;
-    align-items: center;
+    align-items: start;
   }
 
   .about-profile--reversed {
-    grid-template-columns: 0.9fr 1.1fr;
+    grid-template-columns: 0.8fr 1.2fr;
   }
 }
 
@@ -797,9 +797,19 @@
   flex-direction: column;
 }
 
+.about-profile__tag {
+  font-family: 'Kameron', Georgia, serif;
+  font-size: 16px;
+  color: #032543;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  margin: 0 0 12px;
+  display: inline-block;
+}
+
 .about-profile__name {
   font-family: 'Kameron', Georgia, serif;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 400;
   letter-spacing: -0.04em;
   color: #111827;
@@ -808,7 +818,7 @@
 
 @media (min-width: 640px) {
   .about-profile__name {
-    font-size: 28px;
+    font-size: 36px;
   }
 }
 
@@ -817,20 +827,20 @@
   font-size: 16px;
   color: #64748b;
   font-weight: 400;
-  margin: 0 0 20px;
+  margin: 0 0 24px;
   display: inline-block;
 }
 
 .about-profile__bio {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .about-profile__bio p {
   font-family: 'DM Sans', sans-serif;
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: #475569;
   font-weight: 400;
   margin: 0;
@@ -838,23 +848,24 @@
 
 .about-profile__photo-wrap {
   width: 100%;
-  aspect-ratio: 1.05 / 1;
+  aspect-ratio: 0.85 / 1;
   overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 12px 32px -8px rgba(3, 37, 67, 0.12);
 }
 
 .about-profile__photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  object-position: center 15%;
   display: block;
-  border-radius: 0;
-  filter: grayscale(100%);
-  transition: filter 0.3s ease;
+  border-radius: 4px;
+  transition: transform 0.4s ease;
 }
 
 .about-profile:hover .about-profile__photo {
-  filter: grayscale(80%);
+  transform: scale(1.02);
 }
 
 

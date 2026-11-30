@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Phone, CheckCircle, ArrowRight } from 'lucide-react'
+import { addContactMessage } from '../../utils/adminData'
 import './Contact.css'
 
 const fadeInUp = {
@@ -41,6 +42,7 @@ export default function Contact() {
   const handleSubmit = (e) => {
     e.preventDefault()
     setIsSubmitting(true)
+    addContactMessage(formData)
     setTimeout(() => {
       setIsSubmitting(false)
       setSubmitted(true)

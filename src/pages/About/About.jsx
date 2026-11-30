@@ -430,12 +430,12 @@ export default function About() {
 
 
       {/* ------------------------------------------------------------------
-          7. LEADERSHIP TEAM PROFILES (ALTERNATING)
+          7. LEADERSHIP PROFILE
           ------------------------------------------------------------------ */}
       <section className="about-team">
         <div className="about-team__container">
           
-          {/* Profile 1: Salome Dassah (Text Left, Photo Right) */}
+          {/* Profile: Monde Sikopo Magolo (Text Left, Photo Right) */}
           <motion.div 
             initial="hidden"
             whileInView="visible"
@@ -444,91 +444,34 @@ export default function About() {
             className="about-profile"
           >
             <div className="about-profile__info">
+              <span className="about-profile__tag">
+                + Leadership
+              </span>
               <h3 className="about-profile__name">
-                Salome Dassah Meyer
+                Monde Sikopo Magolo
               </h3>
               <span className="about-profile__role">
-                Founder & Principal Consultant
+                Founder & Principal Consultant • Professional Profile
               </span>
               <div className="about-profile__bio">
                 <p>
-                  Fortress Advisory is led by Salome Dassah, a seasoned consultant in investigations, fraud risk management, ethics, governance and leadership advisory.
+                  Senior Ethics, Integrity, Compliance and Investigations Executive with more than 20 years of international experience leading ethics and compliance programmes, organisational integrity initiatives, complex investigations, misconduct prevention, governance advisory and risk management across multilateral organisations, the United Nations system and multinational financial institutions. Trusted adviser to senior leadership, governing bodies and operational management on matters involving ethics, conflicts of interest, whistleblower protection, safeguarding, retaliation, PSEAH, employee misconduct, regulatory compliance and organisational culture.
                 </p>
                 <p>
-                  She brings extensive experience supporting organisations in addressing complex challenges, strengthening organisational integrity and navigating sensitive matters with professional judgement and insight.
+                  Proven track record in developing and implementing ethics and business conduct frameworks, strengthening governance arrangements, establishing reporting and escalation mechanisms, and promoting accountability across diverse and multicultural environments. Extensive experience designing policies, standards, guidance and training programmes on organizational and personal ethical conduct.
+                </p>
+                <p>
+                  Highly experienced in leading and overseeing complex workplace and financial misconduct investigations, including allegations involving senior leaders, fraud, corruption, whistleblowing, harassment, retaliation and safeguarding concerns. Setting investigative standards, providing quality assurance and oversight of investigative teams.
+                </p>
+                <p>
+                  Brings extensive cross-border leadership experience gained across Africa and global multilateral organisations, successfully navigating different legal, regulatory and cultural environment.
                 </p>
               </div>
             </div>
             <div className="about-profile__photo-wrap">
               <img 
-                src="/about-portrait.jpg" 
-                alt="Salome Dassah Meyer" 
-                className="about-profile__photo"
-              />
-            </div>
-          </motion.div>
-
-          {/* Profile 2: Kennedy Mwema (Photo Left, Text Right) */}
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={fadeInUp}
-            className="about-profile about-profile--reversed"
-          >
-            <div className="about-profile__photo-wrap">
-              <img 
-                src="/about-portrait.jpg" 
-                alt="Kennedy Mwema" 
-                className="about-profile__photo"
-              />
-            </div>
-            <div className="about-profile__info">
-              <h3 className="about-profile__name">
-                Kennedy Mwema
-              </h3>
-              <span className="about-profile__role">
-                Partner & Principal Consultant
-              </span>
-              <div className="about-profile__bio">
-                <p>
-                  Fortress Advisory is led by Kennedy Mwema, a seasoned leader in investigations, fraud risk management, ethics, governance and leadership advisory.
-                </p>
-                <p>
-                  He provides strategic advisory to management teams and oversight bodies, translating regulatory demands into actionable, lasting governance mechanisms.
-                </p>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Profile 3: Savina Musonda (Text Left, Photo Right) */}
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.2 }}
-            variants={fadeInUp}
-            className="about-profile"
-          >
-            <div className="about-profile__info">
-              <h3 className="about-profile__name">
-                Savina Musonda
-              </h3>
-              <span className="about-profile__role">
-                Executive Coach & Advisory Consultant
-              </span>
-              <div className="about-profile__bio">
-                <p>
-                  Fortress Advisory is led by Savina Musonda, a seasoned expert in executive coaching, ethical leadership and workplace governance.
-                </p>
-                <p>
-                  She empowers leaders across public and private sectors to align institutional behaviors with core integrity standards, driving sustainable growth.
-                </p>
-              </div>
-            </div>
-            <div className="about-profile__photo-wrap">
-              <img 
-                src="/about-portrait.jpg" 
-                alt="Savina Musonda" 
+                src="/monde-pic.jpg" 
+                alt="Monde Sikopo Magolo" 
                 className="about-profile__photo"
               />
             </div>

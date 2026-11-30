@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
+import logoLight from '../../assets/logo-light.png'
 import './Navbar.css'
 
 export default function Navbar() {
@@ -27,7 +28,7 @@ export default function Navbar() {
         {/* Logo */}
         <Link to="/" className="navbar__logo-link">
           <img 
-            src={isTransparent ? "/logo-light.png" : "/logo.png"} 
+            src={isTransparent ? logoLight : "/logo.png"} 
             alt="Fortress Advisory" 
             className="navbar__logo"
           />
