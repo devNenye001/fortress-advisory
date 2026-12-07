@@ -34,6 +34,7 @@ import {
   getSubscribers,
   removeSubscriber
 } from '../../utils/adminData'
+import { api } from '../../services/api'
 import { newsletterTemplates, generateEmailHtml } from './newsletterTemplatesData'
 import './AdminDashboard.css'
 
@@ -182,6 +183,15 @@ export default function AdminDashboard() {
   }
 
   const handleSendBroadcast = () => {
+    const html = generateEmailHtml(selectedTemplate, customEmailData)
+    api.broadcastNewsletter({
+      subject: customEmailData.subject,
+      headline: customEmailData.headline,
+      lead: customEmailData.lead,
+      ctaText: customEmailData.ctaText,
+      templateId: selectedTemplate.id,
+      htmlContent: html
+    }).catch(err => console.warn('Newsletter broadcast error:', err))
     setBroadcastSent(true)
     setTimeout(() => setBroadcastSent(false), 3500)
   }

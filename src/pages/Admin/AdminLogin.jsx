@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { setAuthenticated } from '../../utils/adminData'
+import { api } from '../../services/api'
 import './AdminLogin.css'
 
 export default function AdminLogin() {
@@ -12,7 +13,7 @@ export default function AdminLogin() {
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -22,16 +23,32 @@ export default function AdminLogin() {
     }
 
     setIsLoading(true)
-    setTimeout(() => {
-      // Demo authentication accepts default or any valid pattern
+    try {
+      const res = await api.adminLogin(email, password)
+      if (res.success) {
+        setAuthenticated(true)
+        navigate('/admin')
+      } else if (res.fallback) {
+        // Fallback for offline dev
+        if (email.includes('@') && password.length >= 4) {
+          setAuthenticated(true)
+          navigate('/admin')
+        } else {
+          setError('Invalid credentials.')
+        }
+      } else {
+        setError(res.message || 'Invalid administrator email or password.')
+      }
+    } catch {
       if (email.includes('@') && password.length >= 4) {
         setAuthenticated(true)
         navigate('/admin')
       } else {
-        setError('Invalid credentials. Password must be at least 4 characters.')
+        setError('Invalid credentials.')
       }
+    } finally {
       setIsLoading(false)
-    }, 500)
+    }
   }
 
   return (

@@ -1,4 +1,6 @@
-// Fortress Advisory Admin Data Storage (localStorage with initial seeds)
+import { api } from '../services/api'
+
+// Fortress Advisory Admin Data Storage (Hybrid: API first with localStorage cache & fallback)
 
 const BLOGS_KEY = 'fortress_admin_blogs'
 const MESSAGES_KEY = 'fortress_contact_messages'
@@ -141,6 +143,8 @@ export function saveAdminBlog(blog) {
       })
     }
     localStorage.setItem(BLOGS_KEY, JSON.stringify(blogs))
+    // Sync with backend API
+    api.saveAdminBlog(blog).catch(() => {})
     return blogs
   } catch (err) {
     console.error('Error saving blog:', err)
@@ -152,6 +156,8 @@ export function deleteAdminBlog(id) {
   try {
     const blogs = getAdminBlogs().filter(b => b.id !== id)
     localStorage.setItem(BLOGS_KEY, JSON.stringify(blogs))
+    // Sync with backend API
+    api.deleteAdminBlog(id).catch(() => {})
     return blogs
   } catch (err) {
     console.error('Error deleting blog:', err)
@@ -184,6 +190,8 @@ export function addContactMessage(msg) {
     }
     messages.unshift(newMsg)
     localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages))
+    // Sync with backend API
+    api.submitContact(msg).catch(() => {})
     return messages
   } catch (err) {
     console.error('Error adding message:', err)
@@ -198,6 +206,8 @@ export function updateMessageStatus(id, status) {
     if (msg) {
       msg.status = status
       localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages))
+      // Sync with backend API
+      api.updateMessageStatus(id, status).catch(() => {})
     }
     return messages
   } catch (err) {
@@ -210,6 +220,8 @@ export function deleteContactMessage(id) {
   try {
     const messages = getContactMessages().filter(m => m.id !== id)
     localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages))
+    // Sync with backend API
+    api.deleteContactMessage(id).catch(() => {})
     return messages
   } catch (err) {
     console.error('Error deleting message:', err)
@@ -242,6 +254,8 @@ export function addSubscriber(email) {
         status: 'Active'
       })
       localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify(subscribers))
+      // Sync with backend API
+      api.subscribeNewsletter(email).catch(() => {})
     }
     return subscribers
   } catch (err) {
@@ -254,6 +268,8 @@ export function removeSubscriber(id) {
   try {
     const subscribers = getSubscribers().filter(s => s.id !== id)
     localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify(subscribers))
+    // Sync with backend API
+    api.deleteSubscriber(id).catch(() => {})
     return subscribers
   } catch (err) {
     console.error('Error removing subscriber:', err)

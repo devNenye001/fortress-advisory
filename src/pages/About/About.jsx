@@ -477,6 +477,45 @@ export default function About() {
             </div>
           </motion.div>
 
+          {/* Profile: Saviour Musonda (Photo Left, Text Right) */}
+          <motion.div 
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            variants={fadeInUp}
+            className="about-profile about-profile--reversed"
+          >
+            <div className="about-profile__photo-wrap">
+              <img 
+                src="/SAVIOUR-MUSONDA-pic.jpg" 
+                alt="Saviour Musonda" 
+                className="about-profile__photo"
+              />
+            </div>
+            <div className="about-profile__info">
+              <span className="about-profile__tag">
+                + Leadership
+              </span>
+              <h3 className="about-profile__name">
+                Saviour Musonda
+              </h3>
+              <span className="about-profile__role">
+                Professional Profile
+              </span>
+              <div className="about-profile__bio">
+                <p>
+                  Senior Forensics, Fraud Risk Management and Governance Executive with over 20 years of experience across telecommunications, banking, law enforcement and legal practice. Extensive expertise in complex investigations, financial crime prevention, fraud risk management and corporate governance. Trusted adviser to executive management and board committees on fraud risks, internal controls, regulatory compliance and organisational integrity.
+                </p>
+                <p>
+                  Proven track record in developing and implementing enterprise-wide fraud prevention frameworks, strengthening governance structures, enhancing internal controls and establishing effective fraud detection mechanisms. Highly experienced in leading complex financial misconduct investigations, digital forensics, fraud risk assessments and recovery initiatives, while providing strategic oversight, investigative quality assurance and leadership to multidisciplinary teams.
+                </p>
+                <p>
+                  Brings extensive senior leadership experience across telecommunications and major financial institutions, with demonstrated success in developing fraud risk management strategies, investigative policies and organisational fraud prevention capabilities. Combines legal, forensic, operational risk management and assurance expertise to deliver strategic insights, strengthen institutional resilience and promote accountability, ethical conduct and sound corporate governance across complex operational and regulatory environments.
+                </p>
+              </div>
+            </div>
+          </motion.div>
+
         </div>
       </section>
 
