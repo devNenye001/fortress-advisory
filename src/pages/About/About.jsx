@@ -493,9 +493,7 @@ export default function About() {
               />
             </div>
             <div className="about-profile__info">
-              <span className="about-profile__tag">
-                + Leadership
-              </span>
+             
               <h3 className="about-profile__name">
                 Saviour Musonda
               </h3>
