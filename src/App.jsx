@@ -34,7 +34,9 @@ function AnimatedAppRoutes() {
         <Route path="/contact" element={<Contact />} />
         
         {/* Admin Portal Routes */}
+        <Route path="/login" element={<AdminLogin />} />
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/settings" element={<AdminDashboard initialTab="settings" />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/*" element={<AdminDashboard />} />
 

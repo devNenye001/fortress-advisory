@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Phone, CheckCircle, ArrowRight } from 'lucide-react'
 import { addContactMessage } from '../../utils/adminData'
+import { api } from '../../services/api'
 import './Contact.css'
 
 const fadeInUp = {
@@ -39,14 +40,21 @@ export default function Contact() {
     setFormData(prev => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setIsSubmitting(true)
-    addContactMessage(formData)
-    setTimeout(() => {
-      setIsSubmitting(false)
+    try {
+      const res = await api.submitContact(formData)
+      if (!res || res.fallback) {
+        addContactMessage(formData)
+      }
       setSubmitted(true)
-    }, 600)
+    } catch {
+      addContactMessage(formData)
+      setSubmitted(true)
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleReset = () => {

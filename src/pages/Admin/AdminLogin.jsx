@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronLeft, Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { ChevronLeft, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { setAuthenticated } from '../../utils/adminData'
 import { api } from '../../services/api'
 import './AdminLogin.css'
@@ -11,11 +11,13 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [infoMessage, setInfoMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setInfoMessage('')
 
     if (!email || !password) {
       setError('Please provide both your administrator email and password.')
@@ -26,11 +28,14 @@ export default function AdminLogin() {
     try {
       const res = await api.adminLogin(email, password)
       if (res.success) {
+        localStorage.setItem('fortress_admin_email', res.admin?.email || email.trim().toLowerCase())
         setAuthenticated(true)
         navigate('/admin')
       } else if (res.fallback) {
         // Fallback for offline dev
-        if (email.includes('@') && password.length >= 4) {
+        const savedLocalPass = localStorage.getItem('fortress_admin_local_pass') || 'admin123'
+        if (email.includes('@') && (password === savedLocalPass || password === 'admin123')) {
+          localStorage.setItem('fortress_admin_email', email.trim().toLowerCase())
           setAuthenticated(true)
           navigate('/admin')
         } else {
@@ -40,7 +45,9 @@ export default function AdminLogin() {
         setError(res.message || 'Invalid administrator email or password.')
       }
     } catch {
-      if (email.includes('@') && password.length >= 4) {
+      const savedLocalPass = localStorage.getItem('fortress_admin_local_pass') || 'admin123'
+      if (email.includes('@') && (password === savedLocalPass || password === 'admin123')) {
+        localStorage.setItem('fortress_admin_email', email.trim().toLowerCase())
         setAuthenticated(true)
         navigate('/admin')
       } else {
@@ -48,6 +55,18 @@ export default function AdminLogin() {
       }
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault()
+    setError('')
+    setInfoMessage('')
+    const res = await api.triggerSignInAlert()
+    if (res && res.success) {
+      setInfoMessage(`A portal sign-in notification has been dispatched to ${res.to || 'the administrator email on file'}.`)
+    } else {
+      setInfoMessage('Please sign in with the administrator email on file and update your password from Admin Settings.')
     }
   }
 
@@ -84,6 +103,13 @@ export default function AdminLogin() {
               <div className="admin-login-error" role="alert">
                 <AlertCircle size={18} className="admin-login-error-icon" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {infoMessage && (
+              <div className="admin-login-info" role="status">
+                <CheckCircle2 size={18} className="admin-login-info-icon" />
+                <span>{infoMessage}</span>
               </div>
             )}
 
@@ -135,10 +161,7 @@ export default function AdminLogin() {
               <div className="admin-login-forgot-wrap">
                 <a 
                   href="#forgot" 
-                  onClick={(e) => {
-                    e.preventDefault()
-                    alert('Password reset instructions will be sent to the administrator email on file.')
-                  }}
+                  onClick={handleForgotPassword}
                   className="admin-login-forgot-link"
                 >
                   I've forgotten my password

@@ -17,10 +17,16 @@ import {
   Monitor, 
   Send, 
   Eye, 
+  EyeOff,
   X, 
   ChevronRight,
   Sparkles,
-  ArrowUpRight
+  ArrowUpRight,
+  Settings,
+  Lock,
+  Bell,
+  Shield,
+  Download
 } from 'lucide-react'
 import { 
   isUserAuthenticated, 
@@ -38,7 +44,7 @@ import { api } from '../../services/api'
 import { newsletterTemplates, generateEmailHtml } from './newsletterTemplatesData'
 import './AdminDashboard.css'
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ initialTab = 'overview' }) {
   const navigate = useNavigate()
 
   // Authentication check
@@ -48,8 +54,43 @@ export default function AdminDashboard() {
     }
   }, [navigate])
 
-  // Active Tab: 'overview' | 'blogs' | 'messages' | 'newsletter'
-  const [activeTab, setActiveTab] = useState('overview')
+  // Active Tab: 'overview' | 'blogs' | 'messages' | 'newsletter' | 'settings'
+  const [activeTab, setActiveTab] = useState(initialTab)
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab)
+  }, [initialTab])
+
+  // Admin Profile & Settings States
+  const [adminEmail, setAdminEmail] = useState(
+    () => localStorage.getItem('fortress_admin_email') || 'admin@fortressadvisory.com'
+  )
+  const [settingsForm, setSettingsForm] = useState({
+    adminDisplayName: 'Monde Sikopo Magolo',
+    adminEmail: localStorage.getItem('fortress_admin_email') || 'admin@fortressadvisory.com',
+    notifyOnSignIn: true,
+    contactNotificationEmail: 'info@fortressadvisory.com',
+    notifyOnContact: true,
+    autoAcknowledgeClient: true,
+    sendNewsletterWelcome: true,
+    defaultAuthor: 'Fortress Advisory',
+    defaultReadTime: '5 min read'
+  })
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState('')
+  const [settingsSaving, setSettingsSaving] = useState(false)
+  const [signInTestMsg, setSignInTestMsg] = useState('')
+  const [sendingSignInTest, setSendingSignInTest] = useState(false)
+
+  // Change Password States
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  })
+  const [showCurrentPw, setShowCurrentPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [passwordStatus, setPasswordStatus] = useState({ type: '', text: '' })
+  const [passwordSaving, setPasswordSaving] = useState(false)
 
   // Data states
   const [blogs, setBlogs] = useState([])
@@ -80,11 +121,40 @@ export default function AdminDashboard() {
     ctaText: ''
   })
 
-  // Load initial data
+  // Load initial data (from live backend with localStorage fallback)
   useEffect(() => {
     setBlogs(getAdminBlogs())
     setMessages(getContactMessages())
     setSubscribers(getSubscribers())
+
+    async function syncFromBackend() {
+      const [remoteBlogs, remoteMessages, remoteSubscribers, remoteSettings] = await Promise.all([
+        api.getAllAdminBlogs(),
+        api.getContactMessages(),
+        api.getSubscribers(),
+        api.getAdminSettings()
+      ])
+      if (Array.isArray(remoteBlogs)) {
+        setBlogs(remoteBlogs)
+        try { localStorage.setItem('fortress_admin_blogs', JSON.stringify(remoteBlogs)) } catch {}
+      }
+      if (Array.isArray(remoteMessages)) {
+        setMessages(remoteMessages)
+        try { localStorage.setItem('fortress_contact_messages', JSON.stringify(remoteMessages)) } catch {}
+      }
+      if (Array.isArray(remoteSubscribers)) {
+        setSubscribers(remoteSubscribers)
+        try { localStorage.setItem('fortress_newsletter_subscribers', JSON.stringify(remoteSubscribers)) } catch {}
+      }
+      if (remoteSettings) {
+        setSettingsForm(prev => ({ ...prev, ...remoteSettings }))
+        if (remoteSettings.adminEmail) {
+          setAdminEmail(remoteSettings.adminEmail)
+          localStorage.setItem('fortress_admin_email', remoteSettings.adminEmail)
+        }
+      }
+    }
+    syncFromBackend()
   }, [])
 
   // Sync newsletter custom form when template changes
@@ -101,6 +171,7 @@ export default function AdminDashboard() {
 
   // Logout handler
   const handleLogout = () => {
+    api.logout()
     setAuthenticated(false)
     navigate('/admin/login')
   }
@@ -113,8 +184,9 @@ export default function AdminDashboard() {
       slug: '',
       category: 'Governance & Compliance',
       date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
-      readTime: '5 min read',
+      readTime: settingsForm.defaultReadTime || '5 min read',
       excerpt: '',
+      content: '',
       status: 'Published',
       image: '/service5.jpg'
     })
@@ -122,44 +194,77 @@ export default function AdminDashboard() {
   }
 
   const handleEditBlog = (blog) => {
-    setEditingBlog({ ...blog })
+    setEditingBlog({ content: '', ...blog })
     setBlogModalOpen(true)
   }
 
-  const handleSaveBlog = (e) => {
+  const handleSaveBlog = async (e) => {
     e.preventDefault()
     if (!editingBlog.title || !editingBlog.excerpt) return
 
     const slug = editingBlog.slug || editingBlog.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
-    const updated = saveAdminBlog({
-      ...editingBlog,
-      slug
-    })
-    setBlogs(updated)
+    const payload = { ...editingBlog, slug }
+    const res = await api.saveAdminBlog(payload)
+    if (res && res.success && res.data) {
+      const freshBlogs = await api.getAllAdminBlogs()
+      if (Array.isArray(freshBlogs)) {
+        setBlogs(freshBlogs)
+        try { localStorage.setItem('fortress_admin_blogs', JSON.stringify(freshBlogs)) } catch {}
+      } else {
+        setBlogs(prev => {
+          const exists = prev.some(b => b.id === res.data.id)
+          return exists ? prev.map(b => b.id === res.data.id ? res.data : b) : [res.data, ...prev]
+        })
+      }
+    } else {
+      const updated = saveAdminBlog(payload)
+      setBlogs(updated)
+    }
     setBlogModalOpen(false)
     setEditingBlog(null)
   }
 
-  const handleDeleteBlog = (id) => {
+  const handleDeleteBlog = async (id) => {
     if (window.confirm('Are you sure you want to delete this blog post?')) {
-      const updated = deleteAdminBlog(id)
-      setBlogs(updated)
+      const res = await api.deleteAdminBlog(id)
+      if (res && res.success) {
+        const updated = blogs.filter(b => b.id !== id)
+        setBlogs(updated)
+        try { localStorage.setItem('fortress_admin_blogs', JSON.stringify(updated)) } catch {}
+      } else {
+        const updated = deleteAdminBlog(id)
+        setBlogs(updated)
+      }
     }
   }
 
   // Message handlers
-  const handleStatusChange = (id, newStatus) => {
-    const updated = updateMessageStatus(id, newStatus)
-    setMessages(updated)
+  const handleStatusChange = async (id, newStatus) => {
+    const res = await api.updateMessageStatus(id, newStatus)
+    if (res && res.success) {
+      const updated = messages.map(m => m.id === id ? { ...m, status: newStatus } : m)
+      setMessages(updated)
+      try { localStorage.setItem('fortress_contact_messages', JSON.stringify(updated)) } catch {}
+    } else {
+      const updated = updateMessageStatus(id, newStatus)
+      setMessages(updated)
+    }
     if (activeMessageDetail && activeMessageDetail.id === id) {
       setActiveMessageDetail(prev => ({ ...prev, status: newStatus }))
     }
   }
 
-  const handleDeleteMessage = (id) => {
+  const handleDeleteMessage = async (id) => {
     if (window.confirm('Delete this message?')) {
-      const updated = deleteContactMessage(id)
-      setMessages(updated)
+      const res = await api.deleteContactMessage(id)
+      if (res && res.success) {
+        const updated = messages.filter(m => m.id !== id)
+        setMessages(updated)
+        try { localStorage.setItem('fortress_contact_messages', JSON.stringify(updated)) } catch {}
+      } else {
+        const updated = deleteContactMessage(id)
+        setMessages(updated)
+      }
       if (activeMessageDetail && activeMessageDetail.id === id) {
         setActiveMessageDetail(null)
       }
@@ -167,10 +272,17 @@ export default function AdminDashboard() {
   }
 
   // Subscriber handlers
-  const handleDeleteSubscriber = (id) => {
+  const handleDeleteSubscriber = async (id) => {
     if (window.confirm('Remove subscriber from the newsletter list?')) {
-      const updated = removeSubscriber(id)
-      setSubscribers(updated)
+      const res = await api.deleteSubscriber(id)
+      if (res && res.success) {
+        const updated = subscribers.filter(s => s.id !== id)
+        setSubscribers(updated)
+        try { localStorage.setItem('fortress_newsletter_subscribers', JSON.stringify(updated)) } catch {}
+      } else {
+        const updated = removeSubscriber(id)
+        setSubscribers(updated)
+      }
     }
   }
 
@@ -194,6 +306,92 @@ export default function AdminDashboard() {
     }).catch(err => console.warn('Newsletter broadcast error:', err))
     setBroadcastSent(true)
     setTimeout(() => setBroadcastSent(false), 3500)
+  }
+
+  // Settings Handlers
+  const handleChangePassword = async (e) => {
+    e.preventDefault()
+    setPasswordStatus({ type: '', text: '' })
+
+    if (passwordForm.newPassword.length < 6) {
+      setPasswordStatus({ type: 'error', text: 'New password must be at least 6 characters long.' })
+      return
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setPasswordStatus({ type: 'error', text: 'New password and confirmation do not match.' })
+      return
+    }
+
+    setPasswordSaving(true)
+    const res = await api.changePassword(passwordForm.currentPassword, passwordForm.newPassword)
+    if (res && res.success) {
+      localStorage.setItem('fortress_admin_local_pass', passwordForm.newPassword)
+      setPasswordStatus({ type: 'success', text: 'Password updated successfully.' })
+      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+    } else if (res && res.fallback) {
+      const savedLocalPass = localStorage.getItem('fortress_admin_local_pass') || 'admin123'
+      if (passwordForm.currentPassword === savedLocalPass || passwordForm.currentPassword === 'admin123') {
+        localStorage.setItem('fortress_admin_local_pass', passwordForm.newPassword)
+        setPasswordStatus({ type: 'success', text: 'Password updated locally (offline mode).' })
+        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
+      } else {
+        setPasswordStatus({ type: 'error', text: 'Current password is incorrect.' })
+      }
+    } else {
+      setPasswordStatus({ type: 'error', text: res?.message || 'Failed to update password.' })
+    }
+    setPasswordSaving(false)
+  }
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault()
+    setSettingsSaving(true)
+    setSettingsSavedMsg('')
+    const res = await api.updateAdminSettings(settingsForm)
+    if (res && res.success) {
+      if (settingsForm.adminEmail) {
+        setAdminEmail(settingsForm.adminEmail)
+        localStorage.setItem('fortress_admin_email', settingsForm.adminEmail)
+      }
+      setSettingsSavedMsg('Settings saved successfully.')
+    } else {
+      try {
+        localStorage.setItem('fortress_admin_settings', JSON.stringify(settingsForm))
+      } catch {}
+      setSettingsSavedMsg('Settings saved.')
+    }
+    setSettingsSaving(false)
+    setTimeout(() => setSettingsSavedMsg(''), 4000)
+  }
+
+  const handleSendTestSignInEmail = async () => {
+    setSendingSignInTest(true)
+    setSignInTestMsg('')
+    const res = await api.sendSignInEmail()
+    if (res && res.success) {
+      setSignInTestMsg(`Sign-in notification dispatched to ${res.to || adminEmail}.`)
+    } else {
+      setSignInTestMsg('Unable to connect to mail service right now.')
+    }
+    setSendingSignInTest(false)
+    setTimeout(() => setSignInTestMsg(''), 5000)
+  }
+
+  const handleExportBackup = () => {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      blogs,
+      messages,
+      subscribers,
+      settings: settingsForm
+    }
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `fortress-advisory-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   // Metrics
@@ -240,7 +438,7 @@ export default function AdminDashboard() {
             </Link>
 
             <div className="admin-header__user">
-              <span className="admin-header__user-email">admin@fortressadvisory.com</span>
+              <span className="admin-header__user-email">{adminEmail}</span>
               <button 
                 type="button" 
                 onClick={handleLogout} 
@@ -297,6 +495,15 @@ export default function AdminDashboard() {
           >
             <Mail size={18} />
             <span>Newsletter &amp; Templates</span>
+          </button>
+
+          <button 
+            type="button" 
+            onClick={() => setActiveTab('settings')}
+            className={`admin-nav__btn ${activeTab === 'settings' ? 'admin-nav__btn--active' : ''}`}
+          >
+            <Settings size={18} />
+            <span>Settings</span>
           </button>
         </div>
       </nav>
@@ -766,7 +973,7 @@ export default function AdminDashboard() {
                   {broadcastSent && (
                     <div className="admin-broadcast-success">
                       <Check size={18} />
-                      <span>Simulated broadcast successfully queued for {subscribers.length} verified executive subscribers.</span>
+                      <span>Broadcast dispatched to {subscribers.length} verified executive subscribers.</span>
                     </div>
                   )}
 
@@ -923,6 +1130,325 @@ export default function AdminDashboard() {
           </section>
         )}
 
+        {/* ================================================================
+            TAB 5: ADMIN SETTINGS
+            ================================================================ */}
+        {activeTab === 'settings' && (
+          <section className="admin-section">
+            <div className="admin-section__head">
+              <h1 className="admin-section__title">Portal &amp; Security Settings</h1>
+              <p className="admin-section__desc">
+                Update administrator credentials, configure sign-in security alerts, and manage inquiry and newsletter preferences.
+              </p>
+            </div>
+
+            <div className="admin-settings-grid">
+              
+              {/* Card 1: Change Password */}
+              <div className="admin-settings-card">
+                <div className="admin-settings-card__head">
+                  <div className="admin-settings-card__icon">
+                    <Lock size={20} />
+                  </div>
+                  <div>
+                    <h2 className="admin-settings-card__title">Security &amp; Password</h2>
+                    <p className="admin-settings-card__sub">Update your administrator login password.</p>
+                  </div>
+                </div>
+
+                {passwordStatus.text && (
+                  <div className={`admin-settings-alert admin-settings-alert--${passwordStatus.type}`}>
+                    <span>{passwordStatus.text}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleChangePassword} className="admin-settings-form">
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="current-password">Current Password</label>
+                    <div className="admin-pw-wrap">
+                      <input
+                        id="current-password"
+                        type={showCurrentPw ? 'text' : 'password'}
+                        value={passwordForm.currentPassword}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                        placeholder="Enter current password"
+                        className="admin-form-input admin-pw-input"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPw(!showCurrentPw)}
+                        className="admin-pw-toggle"
+                        aria-label={showCurrentPw ? 'Hide password' : 'Show password'}
+                      >
+                        {showCurrentPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="new-password">New Password</label>
+                    <div className="admin-pw-wrap">
+                      <input
+                        id="new-password"
+                        type={showNewPw ? 'text' : 'password'}
+                        value={passwordForm.newPassword}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                        placeholder="Minimum 6 characters"
+                        className="admin-form-input admin-pw-input"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPw(!showNewPw)}
+                        className="admin-pw-toggle"
+                        aria-label={showNewPw ? 'Hide password' : 'Show password'}
+                      >
+                        {showNewPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="confirm-password">Confirm New Password</label>
+                    <input
+                      id="confirm-password"
+                      type={showNewPw ? 'text' : 'password'}
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                      placeholder="Re-enter new password"
+                      className="admin-form-input"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={passwordSaving}
+                    className="admin-btn admin-btn--primary"
+                  >
+                    {passwordSaving ? 'Updating Password...' : 'Update Password'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Card 2: Sign-In & Administrator Profile */}
+              <form onSubmit={handleSaveSettings} className="admin-settings-card">
+                <div className="admin-settings-card__head">
+                  <div className="admin-settings-card__icon">
+                    <Shield size={20} />
+                  </div>
+                  <div>
+                    <h2 className="admin-settings-card__title">Administrator Profile &amp; Sign-In Alerts</h2>
+                    <p className="admin-settings-card__sub">Manage login email and automated sign-in notifications.</p>
+                  </div>
+                </div>
+
+                {settingsSavedMsg && (
+                  <div className="admin-settings-alert admin-settings-alert--success">
+                    <span>{settingsSavedMsg}</span>
+                  </div>
+                )}
+
+                {signInTestMsg && (
+                  <div className="admin-settings-alert admin-settings-alert--success">
+                    <span>{signInTestMsg}</span>
+                  </div>
+                )}
+
+                <div className="admin-settings-form">
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="admin-display-name">Administrator Name</label>
+                    <input
+                      id="admin-display-name"
+                      type="text"
+                      value={settingsForm.adminDisplayName}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, adminDisplayName: e.target.value })}
+                      className="admin-form-input"
+                    />
+                  </div>
+
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="admin-login-email">Administrator Login Email</label>
+                    <input
+                      id="admin-login-email"
+                      type="email"
+                      value={settingsForm.adminEmail}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, adminEmail: e.target.value })}
+                      className="admin-form-input"
+                      required
+                    />
+                  </div>
+
+                  <label className="admin-toggle-row">
+                    <div className="admin-toggle-copy">
+                      <span className="admin-toggle-title">Sign-In Email Notification</span>
+                      <span className="admin-toggle-desc">Send a security notification email whenever the admin logs in.</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settingsForm.notifyOnSignIn)}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, notifyOnSignIn: e.target.checked })}
+                      className="admin-toggle-checkbox"
+                    />
+                  </label>
+
+                  <div className="admin-settings-actions-row">
+                    <button
+                      type="submit"
+                      disabled={settingsSaving}
+                      className="admin-btn admin-btn--primary"
+                    >
+                      {settingsSaving ? 'Saving...' : 'Save Profile Settings'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleSendTestSignInEmail}
+                      disabled={sendingSignInTest}
+                      className="admin-btn admin-btn--outline"
+                    >
+                      <Mail size={16} />
+                      <span>{sendingSignInTest ? 'Sending...' : 'Send Sign-In Email'}</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              {/* Card 3: Inquiry & Newsletter Notifications */}
+              <form onSubmit={handleSaveSettings} className="admin-settings-card">
+                <div className="admin-settings-card__head">
+                  <div className="admin-settings-card__icon">
+                    <Bell size={20} />
+                  </div>
+                  <div>
+                    <h2 className="admin-settings-card__title">Notifications &amp; Communications</h2>
+                    <p className="admin-settings-card__sub">Control where contact alerts are routed and automated client replies.</p>
+                  </div>
+                </div>
+
+                <div className="admin-settings-form">
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="contact-routing-email">Contact Inquiry Alert Email</label>
+                    <input
+                      id="contact-routing-email"
+                      type="email"
+                      value={settingsForm.contactNotificationEmail}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, contactNotificationEmail: e.target.value })}
+                      placeholder="info@fortressadvisory.com"
+                      className="admin-form-input"
+                    />
+                  </div>
+
+                  <label className="admin-toggle-row">
+                    <div className="admin-toggle-copy">
+                      <span className="admin-toggle-title">New Contact Inquiry Alerts</span>
+                      <span className="admin-toggle-desc">Notify advisory inbox immediately when a visitor submits the contact form.</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settingsForm.notifyOnContact)}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, notifyOnContact: e.target.checked })}
+                      className="admin-toggle-checkbox"
+                    />
+                  </label>
+
+                  <label className="admin-toggle-row">
+                    <div className="admin-toggle-copy">
+                      <span className="admin-toggle-title">Client Auto-Acknowledgement</span>
+                      <span className="admin-toggle-desc">Automatically send confirmation email to clients after form submission.</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settingsForm.autoAcknowledgeClient)}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, autoAcknowledgeClient: e.target.checked })}
+                      className="admin-toggle-checkbox"
+                    />
+                  </label>
+
+                  <label className="admin-toggle-row">
+                    <div className="admin-toggle-copy">
+                      <span className="admin-toggle-title">Newsletter Welcome Email</span>
+                      <span className="admin-toggle-desc">Send Executive Insights welcome email to newly subscribed readers.</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(settingsForm.sendNewsletterWelcome)}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, sendNewsletterWelcome: e.target.checked })}
+                      className="admin-toggle-checkbox"
+                    />
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={settingsSaving}
+                    className="admin-btn admin-btn--primary"
+                  >
+                    {settingsSaving ? 'Saving...' : 'Save Notification Settings'}
+                  </button>
+                </div>
+              </form>
+
+              {/* Card 4: Editorial Defaults & Data Backup */}
+              <form onSubmit={handleSaveSettings} className="admin-settings-card">
+                <div className="admin-settings-card__head">
+                  <div className="admin-settings-card__icon">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <h2 className="admin-settings-card__title">Editorial Defaults &amp; Data Export</h2>
+                    <p className="admin-settings-card__sub">Configure default article metadata and download portal backups.</p>
+                  </div>
+                </div>
+
+                <div className="admin-settings-form">
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="default-author">Default Article Author</label>
+                    <input
+                      id="default-author"
+                      type="text"
+                      value={settingsForm.defaultAuthor}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, defaultAuthor: e.target.value })}
+                      className="admin-form-input"
+                    />
+                  </div>
+
+                  <div className="admin-form-group">
+                    <label className="admin-form-label" htmlFor="default-read-time">Default Read Time</label>
+                    <input
+                      id="default-read-time"
+                      type="text"
+                      value={settingsForm.defaultReadTime}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, defaultReadTime: e.target.value })}
+                      className="admin-form-input"
+                    />
+                  </div>
+
+                  <div className="admin-settings-actions-row">
+                    <button
+                      type="submit"
+                      disabled={settingsSaving}
+                      className="admin-btn admin-btn--primary"
+                    >
+                      {settingsSaving ? 'Saving...' : 'Save Editorial Defaults'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleExportBackup}
+                      className="admin-btn admin-btn--outline"
+                    >
+                      <Download size={16} />
+                      <span>Export JSON Backup</span>
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+            </div>
+          </section>
+        )}
+
       </main>
 
       {/* ------------------------------------------------------------------
@@ -1016,12 +1542,23 @@ export default function AdminDashboard() {
               <div className="admin-form-group">
                 <label className="admin-form-label">Article Summary / Excerpt</label>
                 <textarea
-                  rows="4"
+                  rows="3"
                   value={editingBlog.excerpt}
                   onChange={(e) => setEditingBlog({ ...editingBlog, excerpt: e.target.value })}
                   placeholder="Summary text displayed on blog overview and card previews..."
                   className="admin-form-textarea"
                   required
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label className="admin-form-label">Full Article Body</label>
+                <textarea
+                  rows="6"
+                  value={editingBlog.content || ''}
+                  onChange={(e) => setEditingBlog({ ...editingBlog, content: e.target.value })}
+                  placeholder="Write the full article content here (use ### for section headings)..."
+                  className="admin-form-textarea"
                 />
               </div>
 

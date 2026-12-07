@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { motion, useScroll, useSpring } from 'framer-motion'
 import FinalCTA from '../../components/FinalCTA/FinalCTA'
+import { api } from '../../services/api'
 import './BlogDetail.css'
 
 const fadeInUp = {
@@ -68,6 +69,7 @@ export default function BlogDetail() {
   const { slug } = useParams()
   const navigate = useNavigate()
   const [liked, setLiked] = useState(false)
+  const [article, setArticle] = useState(null)
   const sliderRef = useRef(null)
 
   // Scroll reading progress bar
@@ -78,10 +80,49 @@ export default function BlogDetail() {
     restDelta: 0.001
   })
 
-  // Scroll to top on page load or slug change
+  // Scroll to top and fetch article from backend on page load or slug change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
+    let active = true
+    if (slug) {
+      api.getBlogBySlug(slug).then((data) => {
+        if (active && data) {
+          setArticle(data)
+        } else if (active) {
+          setArticle(null)
+        }
+      })
+    } else {
+      setArticle(null)
+    }
+    return () => { active = false }
   }, [slug])
+
+  const isDefaultFeatured = !slug || slug === 'building-a-culture-of-integrity'
+  const fallbackMatch = moreArticlesData.find(a => a.slug === slug)
+  const displayCategory = article?.category || fallbackMatch?.category || 'Ethics & Integrity'
+  const displayTitle = article?.title || fallbackMatch?.title || 'Building a Culture of Integrity: Why Ethical Leadership Matters in Every Organisation'
+  const displayReadTime = article?.readTime || '5 min read'
+  const displayDate = article?.date || 'November 11, 2026'
+  const displayImage = article?.image || fallbackMatch?.image || '/service5.jpg'
+
+  const renderDynamicContent = (text, excerpt) => {
+    const blocks = (text || excerpt || '').split(/\n\n+/).filter(Boolean)
+    return blocks.map((block, idx) => {
+      if (block.startsWith('### ')) {
+        return <h2 key={idx} className="blog-detail__h2">{block.replace(/^###\s+/, '')}</h2>
+      }
+      const lines = block.split('\n').filter(Boolean)
+      if (lines.every(l => l.trim().startsWith('- '))) {
+        return (
+          <ul key={idx} className="blog-detail__list">
+            {lines.map((l, i) => <li key={i}>{l.trim().replace(/^-\s+/, '').replace(/\*\*/g, '')}</li>)}
+          </ul>
+        )
+      }
+      return <p key={idx} className="blog-detail__p">{block.replace(/\*\*/g, '')}</p>
+    })
+  }
 
   // Slider controls for explore more articles
   const handlePrevSlide = () => {
@@ -125,7 +166,7 @@ export default function BlogDetail() {
             <span className="blog-detail__crumb-sep">&gt;</span>
             <Link to="/blog" className="blog-detail__crumb">Blog</Link>
             <span className="blog-detail__crumb-sep">&gt;</span>
-            <span className="blog-detail__crumb blog-detail__crumb--active">Ethics &amp; Integrity</span>
+            <span className="blog-detail__crumb blog-detail__crumb--active">{displayCategory}</span>
           </motion.nav>
 
 
@@ -139,24 +180,24 @@ export default function BlogDetail() {
             className="blog-detail__header"
           >
             <h1 className="blog-detail__title">
-              Building a Culture of Integrity: Why Ethical Leadership Matters in Every Organisation
+              {displayTitle}
             </h1>
 
             {/* Meta Tags & Heart Action */}
             <div className="blog-detail__meta-row">
               <div className="blog-detail__badges">
                 <span className="blog-detail__badge">
-                  Ethics &amp; Integrity
+                  {displayCategory}
                 </span>
 
                 <span className="blog-detail__badge">
                   <Clock size={16} className="blog-detail__badge-icon" />
-                  <span>5 min read</span>
+                  <span>{displayReadTime}</span>
                 </span>
 
                 <span className="blog-detail__badge">
                   <Calendar size={16} className="blog-detail__badge-icon" />
-                  <span>November 11, 2026</span>
+                  <span>{displayDate}</span>
                 </span>
               </div>
 
@@ -188,8 +229,8 @@ export default function BlogDetail() {
             className="blog-detail__cover-wrap"
           >
             <img 
-              src="/service5.jpg" 
-              alt="Building a Culture of Integrity: Why Ethical Leadership Matters in Every Organisation" 
+              src={displayImage} 
+              alt={displayTitle} 
               className="blog-detail__cover-img"
             />
           </motion.div>
@@ -208,6 +249,12 @@ export default function BlogDetail() {
               variants={fadeInUp}
               className="blog-detail__content"
             >
+              {!isDefaultFeatured && (article?.content || article?.excerpt || fallbackMatch?.desc) ? (
+                <>
+                  {renderDynamicContent(article?.content, article?.excerpt || fallbackMatch?.desc)}
+                </>
+              ) : (
+                <>
               {/* Lead Paragraphs */}
               <p className="blog-detail__p">
                 Organisational integrity is built through the decisions leaders make, the standards they uphold and the behaviour they encourage across the workplace. While policies and procedures provide guidance, it is leadership that brings those values to life.
@@ -301,6 +348,8 @@ export default function BlogDetail() {
               <p className="blog-detail__p">
                 At Fortress Advisory, we recognise the importance of integrity, sound governance and responsible leadership in building stronger organisations.
               </p>
+                </>
+              )}
 
               {/* Conversation Callout */}
               <div className="blog-detail__callout">

@@ -1,7 +1,7 @@
 // Fortress Advisory Frontend API Service Layer
-// Interacts with the backend server (default http://localhost:5000/api)
+// Interacts with the backend server (default https://fortress-advisory-backend.onrender.com/api)
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://fortress-advisory-backend.onrender.com/api';
 const TOKEN_KEY = 'fortress_admin_jwt_token';
 
 // Helper for authorized headers
@@ -41,10 +41,87 @@ export const api = {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem(TOKEN_KEY, data.token);
+        if (data.admin?.email) {
+          localStorage.setItem('fortress_admin_email', data.admin.email);
+        }
       }
       return data;
     } catch (err) {
       console.warn('Backend offline, using fallback auth:', err.message);
+      return { success: false, fallback: true };
+    }
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    try {
+      const res = await fetch(`${API_BASE}/auth/change-password`, {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('API error changing password:', err.message);
+      return { success: false, fallback: true, message: 'Unable to reach server.' };
+    }
+  },
+
+  async getAdminSettings() {
+    try {
+      const res = await fetch(`${API_BASE}/auth/settings`, {
+        headers: getHeaders()
+      });
+      const data = await res.json();
+      return data.success ? data.data : null;
+    } catch (err) {
+      console.warn('API error fetching settings:', err.message);
+      return null;
+    }
+  },
+
+  async updateAdminSettings(settings) {
+    try {
+      const res = await fetch(`${API_BASE}/auth/settings`, {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify(settings)
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        localStorage.setItem(TOKEN_KEY, data.token);
+      }
+      if (res.ok && data.data?.adminEmail) {
+        localStorage.setItem('fortress_admin_email', data.data.adminEmail);
+      }
+      return data;
+    } catch (err) {
+      console.warn('API error saving settings:', err.message);
+      return { success: false, fallback: true };
+    }
+  },
+
+  async sendSignInEmail() {
+    try {
+      const res = await fetch(`${API_BASE}/auth/send-signin-email`, {
+        method: 'POST',
+        headers: getHeaders()
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('API error sending sign-in email:', err.message);
+      return { success: false, fallback: true };
+    }
+  },
+
+  async triggerSignInAlert() {
+    try {
+      const res = await fetch(`${API_BASE}/auth/signin-alert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('API error triggering sign-in alert:', err.message);
       return { success: false, fallback: true };
     }
   },

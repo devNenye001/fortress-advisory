@@ -1,8 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Calendar, ArrowRight, ArrowLeft } from 'lucide-react'
 import { motion } from 'framer-motion'
 import FinalCTA from '../../components/FinalCTA/FinalCTA'
+import { api } from '../../services/api'
 import './Blog.css'
 
 const fadeInUp = {
@@ -99,10 +100,48 @@ export const blogPosts = [
 export default function Blog() {
   const { slug } = useParams()
   const [selectedPost, setSelectedPost] = useState(null)
+  const [posts, setPosts] = useState(blogPosts)
+  const [featured, setFeatured] = useState(featuredPost)
+
+  useEffect(() => {
+    let active = true
+    api.getPublishedBlogs().then((remoteBlogs) => {
+      if (!active || !Array.isArray(remoteBlogs) || remoteBlogs.length === 0) return
+
+      const remoteFeatured = remoteBlogs.find(b => b.slug === featuredPost.slug)
+      if (remoteFeatured) {
+        setFeatured({
+          ...featuredPost,
+          title: remoteFeatured.title || featuredPost.title,
+          date: remoteFeatured.date || featuredPost.date,
+          excerpt: remoteFeatured.excerpt || featuredPost.excerpt,
+          image: remoteFeatured.image || featuredPost.image
+        })
+      }
+
+      const extraPosts = remoteBlogs
+        .filter(b => b.slug !== featuredPost.slug)
+        .map(b => ({
+          id: b.id,
+          slug: b.slug,
+          image: b.image || '/service5.jpg',
+          category: b.category,
+          title: b.title,
+          desc: b.excerpt,
+          date: b.date
+        }))
+
+      // Merge newly created remote posts with default fallback cards (deduped by slug)
+      const remoteSlugs = new Set(extraPosts.map(p => p.slug))
+      const fallbackOnly = blogPosts.filter(p => !remoteSlugs.has(p.slug))
+      setPosts([...extraPosts, ...fallbackOnly])
+    })
+    return () => { active = false }
+  }, [])
 
   // Check if viewing a single post via URL slug or modal
   const currentPost = slug 
-    ? (slug === featuredPost.slug ? featuredPost : blogPosts.find(p => p.slug === slug))
+    ? (slug === featured.slug ? featured : posts.find(p => p.slug === slug))
     : selectedPost
 
   return (
@@ -179,20 +218,20 @@ export default function Blog() {
             <div className="blog-featured__left">
               <div className="blog-featured__meta">
                 <Calendar size={18} className="blog-featured__meta-icon" />
-                <span className="blog-featured__date">{featuredPost.date}</span>
+                <span className="blog-featured__date">{featured.date}</span>
               </div>
 
               <h2 className="blog-featured__title">
-                {featuredPost.title}
+                {featured.title}
               </h2>
 
               <p className="blog-featured__text">
-                {featuredPost.excerpt}
+                {featured.excerpt}
               </p>
 
               <div>
                 <Link 
-                  to={`/blog/${featuredPost.slug}`}
+                  to={`/blog/${featured.slug}`}
                   className="blog-featured__btn"
                 >
                   <span>Read Article</span>
@@ -202,10 +241,10 @@ export default function Blog() {
 
             {/* Right Image Block */}
             <div className="blog-featured__right">
-              <Link to={`/blog/${featuredPost.slug}`} className="blog-featured__img-wrap" style={{ display: 'block' }}>
+              <Link to={`/blog/${featured.slug}`} className="blog-featured__img-wrap" style={{ display: 'block' }}>
                 <img 
-                  src={featuredPost.image} 
-                  alt={featuredPost.imageAlt} 
+                  src={featured.image} 
+                  alt={featured.imageAlt} 
                   className="blog-featured__img"
                 />
               </Link>
@@ -238,7 +277,7 @@ export default function Blog() {
             variants={staggerContainer}
             className="blog-insights__grid"
           >
-            {blogPosts.map((post) => (
+            {posts.map((post) => (
               <motion.article 
                 key={post.id}
                 variants={fadeInUp}
