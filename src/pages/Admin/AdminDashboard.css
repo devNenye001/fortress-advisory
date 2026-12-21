@@ -450,6 +450,14 @@
   padding: 8px 0;
 }
 
+.admin-panel__empty {
+  padding: 24px;
+  margin: 0;
+  color: #64748b;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
 .admin-recent-row {
   padding: 14px 24px;
   display: flex;

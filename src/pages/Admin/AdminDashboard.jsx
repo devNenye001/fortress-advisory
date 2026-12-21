@@ -667,7 +667,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
                 <div className="admin-panel__body">
                   {messages.length === 0 ? (
-                    <p style={{ margin: 0, color: '#64748b', fontSize: '16px' }}>
+                    <p className="admin-panel__empty">
                       No contact enquiries received yet.
                     </p>
                   ) : (
