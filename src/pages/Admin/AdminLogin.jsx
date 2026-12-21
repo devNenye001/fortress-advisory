@@ -7,7 +7,7 @@ import './AdminLogin.css'
 
 export default function AdminLogin() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('admin@fortressadvisory.com')
+  const [email, setEmail] = useState('admin@fortressriskadvisory.com')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')

@@ -63,13 +63,13 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
   // Admin Profile & Settings States
   const [adminEmail, setAdminEmail] = useState(
-    () => localStorage.getItem('fortress_admin_email') || 'admin@fortressadvisory.com'
+    () => localStorage.getItem('fortress_admin_email') || 'admin@fortressriskadvisory.com'
   )
   const [settingsForm, setSettingsForm] = useState({
     adminDisplayName: 'Monde Sikopo Magolo',
-    adminEmail: localStorage.getItem('fortress_admin_email') || 'admin@fortressadvisory.com',
+    adminEmail: localStorage.getItem('fortress_admin_email') || 'admin@fortressriskadvisory.com',
     notifyOnSignIn: true,
-    contactNotificationEmail: 'info@fortressadvisory.com',
+    contactNotificationEmail: 'info@fortressriskadvisory.com',
     notifyOnContact: true,
     autoAcknowledgeClient: true,
     sendNewsletterWelcome: true,
@@ -1335,7 +1335,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       type="email"
                       value={settingsForm.contactNotificationEmail}
                       onChange={(e) => setSettingsForm({ ...settingsForm, contactNotificationEmail: e.target.value })}
-                      placeholder="info@fortressadvisory.com"
+                      placeholder="info@fortressriskadvisory.com"
                       className="admin-form-input"
                     />
                   </div>

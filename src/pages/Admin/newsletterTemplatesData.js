@@ -15,7 +15,7 @@ export const newsletterTemplates = [
       'Navigating Conflicts of Interest: Modern disclosure frameworks tailored to executive leadership and oversight bodies.'
     ],
     ctaText: 'Schedule a Strategic Consultation',
-    ctaUrl: 'https://fortressadvisory.com/contact',
+    ctaUrl: 'https://fortressriskadvisory.com/contact',
     accentColor: '#032543'
   },
   {
@@ -32,7 +32,7 @@ export const newsletterTemplates = [
       'Practical Investigation Protocols: Preserving evidence and documenting findings with institutional integrity.'
     ],
     ctaText: 'Read Full Analysis on Fortress Blog',
-    ctaUrl: 'https://fortressadvisory.com/blog',
+    ctaUrl: 'https://fortressriskadvisory.com/blog',
     accentColor: '#0f172a'
   },
   {
@@ -49,7 +49,7 @@ export const newsletterTemplates = [
       'Module 3: Respectful Workplace Practices & Conflict Resolution Frameworks.'
     ],
     ctaText: 'Reserve Organisational Training Session',
-    ctaUrl: 'https://fortressadvisory.com/services',
+    ctaUrl: 'https://fortressriskadvisory.com/services',
     accentColor: '#1e293b'
   }
 ]
@@ -122,7 +122,7 @@ export function generateEmailHtml(template, customData = {}) {
       <div class="email-footer">
         <p style="margin: 0 0 8px;">You are receiving this communication as an executive subscriber to Fortress Advisory.</p>
         <p style="margin: 0 0 8px;">&copy; 2026 Fortress Advisory. All rights reserved.</p>
-        <p style="margin: 0;"><a href="https://fortressadvisory.com/privacy">Privacy Policy</a> &bull; <a href="https://fortressadvisory.com/unsubscribe">Unsubscribe</a></p>
+        <p style="margin: 0;"><a href="https://fortressriskadvisory.com/privacy">Privacy Policy</a> &bull; <a href="https://fortressriskadvisory.com/unsubscribe">Unsubscribe</a></p>
       </div>
     </div>
   </div>
