@@ -63,11 +63,23 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
   // Admin Profile & Settings States
   const [adminEmail, setAdminEmail] = useState(
-    () => localStorage.getItem('fortress_admin_email') || 'admin@fortressriskadvisory.com'
+    () => {
+      const stored = localStorage.getItem('fortress_admin_email')
+      if (!stored || stored === 'admin@fortressadvisory.com' || stored === 'admin@fortressriskadvisory.com') {
+        return 'Mondemag@yahoo.com'
+      }
+      return stored
+    }
   )
   const [settingsForm, setSettingsForm] = useState({
     adminDisplayName: 'Monde Sikopo Magolo',
-    adminEmail: localStorage.getItem('fortress_admin_email') || 'admin@fortressriskadvisory.com',
+    adminEmail: (() => {
+      const stored = localStorage.getItem('fortress_admin_email')
+      if (!stored || stored === 'admin@fortressadvisory.com' || stored === 'admin@fortressriskadvisory.com') {
+        return 'Mondemag@yahoo.com'
+      }
+      return stored
+    })(),
     notifyOnSignIn: true,
     contactNotificationEmail: 'info@fortressriskadvisory.com',
     notifyOnContact: true,
