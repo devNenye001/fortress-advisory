@@ -59,44 +59,14 @@ const defaultBlogs = [
   }
 ]
 
-// Initial Contact Messages Seed Data
-const defaultMessages = [
-  {
-    id: 'msg-1',
-    fullName: 'Evelyn Banda',
-    organisation: 'ABC Mining Resources',
-    email: 'e.banda@abcmining.zm',
-    message: 'We are interested in an independent review of our whistleblower policy and executive conflict of interest guidelines ahead of our upcoming board audit.',
-    date: 'November 22, 2026',
-    status: 'New'
-  },
-  {
-    id: 'msg-2',
-    fullName: 'Mwila Chanda',
-    organisation: 'Horizon Financial Services',
-    email: 'mwila@horizonfin.co',
-    message: 'Looking to organise a 2-day fraud awareness and ethical leadership workshop for our senior management team in Lusaka.',
-    date: 'November 20, 2026',
-    status: 'Replied'
-  },
-  {
-    id: 'msg-3',
-    fullName: 'David Tembo',
-    organisation: 'Zenith Logistics Ltd',
-    email: 'dtembo@zenith.com',
-    message: 'We require fractional advisory assistance regarding our regulatory compliance framework and internal audit oversight.',
-    date: 'November 18, 2026',
-    status: 'Reviewed'
-  }
-]
+// Initial Contact Messages Seed Data (empty — populated from live submissions)
+const defaultMessages = []
 
-// Initial Newsletter Subscribers Seed Data
-const defaultSubscribers = [
-  { id: 'sub-1', email: 'sarah.k@africagovernance.org', date: 'November 18, 2026', status: 'Active' },
-  { id: 'sub-2', email: 'j.lungu@capitalbank.zm', date: 'November 20, 2026', status: 'Active' },
-  { id: 'sub-3', email: 'leadership@panpacific.com', date: 'November 21, 2026', status: 'Active' },
-  { id: 'sub-4', email: 'compliance@firstmeridian.org', date: 'November 23, 2026', status: 'Active' }
-]
+// Initial Newsletter Subscribers Seed Data (empty — populated from live subscriptions)
+const defaultSubscribers = []
+
+const LEGACY_DUMMY_MESSAGE_IDS = new Set(['msg-1', 'msg-2', 'msg-3'])
+const LEGACY_DUMMY_SUBSCRIBER_IDS = new Set(['sub-1', 'sub-2', 'sub-3', 'sub-4'])
 
 // Auth helpers
 export function isUserAuthenticated() {
@@ -173,7 +143,12 @@ export function getContactMessages() {
       localStorage.setItem(MESSAGES_KEY, JSON.stringify(defaultMessages))
       return defaultMessages
     }
-    return JSON.parse(data)
+    const parsed = JSON.parse(data)
+    const cleaned = parsed.filter(m => !LEGACY_DUMMY_MESSAGE_IDS.has(m.id))
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(MESSAGES_KEY, JSON.stringify(cleaned))
+    }
+    return cleaned
   } catch {
     return defaultMessages
   }
@@ -237,7 +212,12 @@ export function getSubscribers() {
       localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify(defaultSubscribers))
       return defaultSubscribers
     }
-    return JSON.parse(data)
+    const parsed = JSON.parse(data)
+    const cleaned = parsed.filter(s => !LEGACY_DUMMY_SUBSCRIBER_IDS.has(s.id))
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(SUBSCRIBERS_KEY, JSON.stringify(cleaned))
+    }
+    return cleaned
   } catch {
     return defaultSubscribers
   }

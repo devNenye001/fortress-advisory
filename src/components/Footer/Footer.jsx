@@ -9,21 +9,32 @@ import './Footer.css'
 export default function Footer() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('Thank you for subscribing!')
+  const [isSubscribing, setIsSubscribing] = useState(false)
 
   const handleSubscribe = async (e) => {
     e.preventDefault()
     if (email && email.includes('@')) {
+      setIsSubscribing(true)
       try {
         const res = await api.subscribeNewsletter(email)
         if (!res || res.fallback) {
           addSubscriber(email)
+          setStatusMessage('Thank you for subscribing!')
+        } else if (res.success) {
+          setStatusMessage(res.message || 'Thank you for subscribing!')
+        } else {
+          setStatusMessage(res.message || 'Please enter a valid email address.')
         }
       } catch {
         addSubscriber(email)
+        setStatusMessage('Thank you for subscribing!')
+      } finally {
+        setIsSubscribing(false)
       }
       setSubscribed(true)
       setEmail('')
-      setTimeout(() => setSubscribed(false), 4000)
+      setTimeout(() => setSubscribed(false), 5000)
     }
   }
 
@@ -116,9 +127,10 @@ export default function Footer() {
                   type="submit"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
+                  disabled={isSubscribing}
                   className="footer__btn"
                 >
-                  Subscribe
+                  {isSubscribing ? 'Saving...' : 'Subscribe'}
                 </motion.button>
               </div>
             </form>
@@ -130,7 +142,7 @@ export default function Footer() {
                 className="footer__success"
               >
                 <CheckCircle2 size={14} />
-                <span>Thank you for subscribing!</span>
+                <span>{statusMessage}</span>
               </motion.div>
             )}
           </div>

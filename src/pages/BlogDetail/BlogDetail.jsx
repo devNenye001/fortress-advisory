@@ -88,23 +88,20 @@ export default function BlogDetail() {
       api.getBlogBySlug(slug).then((data) => {
         if (active && data) {
           setArticle(data)
-        } else if (active) {
-          setArticle(null)
         }
       })
-    } else {
-      setArticle(null)
     }
     return () => { active = false }
   }, [slug])
 
+  const activeArticle = slug && article?.slug === slug ? article : null
   const isDefaultFeatured = !slug || slug === 'building-a-culture-of-integrity'
   const fallbackMatch = moreArticlesData.find(a => a.slug === slug)
-  const displayCategory = article?.category || fallbackMatch?.category || 'Ethics & Integrity'
-  const displayTitle = article?.title || fallbackMatch?.title || 'Building a Culture of Integrity: Why Ethical Leadership Matters in Every Organisation'
-  const displayReadTime = article?.readTime || '5 min read'
-  const displayDate = article?.date || 'November 11, 2026'
-  const displayImage = article?.image || fallbackMatch?.image || '/service5.jpg'
+  const displayCategory = activeArticle?.category || fallbackMatch?.category || 'Ethics & Integrity'
+  const displayTitle = activeArticle?.title || fallbackMatch?.title || 'Building a Culture of Integrity: Why Ethical Leadership Matters in Every Organisation'
+  const displayReadTime = activeArticle?.readTime || '5 min read'
+  const displayDate = activeArticle?.date || 'November 11, 2026'
+  const displayImage = activeArticle?.image || fallbackMatch?.image || '/service5.jpg'
 
   const renderDynamicContent = (text, excerpt) => {
     const blocks = (text || excerpt || '').split(/\n\n+/).filter(Boolean)
@@ -249,9 +246,9 @@ export default function BlogDetail() {
               variants={fadeInUp}
               className="blog-detail__content"
             >
-              {!isDefaultFeatured && (article?.content || article?.excerpt || fallbackMatch?.desc) ? (
+              {!isDefaultFeatured && (activeArticle?.content || activeArticle?.excerpt || fallbackMatch?.desc) ? (
                 <>
-                  {renderDynamicContent(article?.content, article?.excerpt || fallbackMatch?.desc)}
+                  {renderDynamicContent(activeArticle?.content, activeArticle?.excerpt || fallbackMatch?.desc)}
                 </>
               ) : (
                 <>

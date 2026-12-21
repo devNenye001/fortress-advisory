@@ -112,14 +112,25 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   const [selectedTemplate, setSelectedTemplate] = useState(newsletterTemplates[0])
   const [previewDevice, setPreviewDevice] = useState('desktop') // 'desktop' | 'mobile'
   const [copiedHtml, setCopiedHtml] = useState(false)
-  const [broadcastSent, setBroadcastSent] = useState(false)
+  const [broadcastSending, setBroadcastSending] = useState(false)
+  const [broadcastTesting, setBroadcastTesting] = useState(false)
+  const [broadcastStatus, setBroadcastStatus] = useState({ type: '', text: '' })
+  const [newSubscriberEmail, setNewSubscriberEmail] = useState('')
+  const [subscriberFeedback, setSubscriberFeedback] = useState('')
   const [newsletterSubTab, setNewsletterSubTab] = useState('templates') // 'templates' | 'subscribers'
   const [customEmailData, setCustomEmailData] = useState({
     subject: '',
     headline: '',
     lead: '',
-    ctaText: ''
+    takeaways: [],
+    ctaText: '',
+    ctaUrl: ''
   })
+
+  // Direct Contact Reply State
+  const [replyText, setReplyText] = useState('')
+  const [replySending, setReplySending] = useState(false)
+  const [replyFeedback, setReplyFeedback] = useState({ type: '', text: '' })
 
   // Load initial data (from live backend with localStorage fallback)
   useEffect(() => {
@@ -164,7 +175,9 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
         subject: selectedTemplate.defaultSubject,
         headline: selectedTemplate.defaultHeadline,
         lead: selectedTemplate.defaultLead,
-        ctaText: selectedTemplate.ctaText
+        takeaways: selectedTemplate.defaultTakeaways || [],
+        ctaText: selectedTemplate.ctaText,
+        ctaUrl: selectedTemplate.ctaUrl
       })
     }
   }, [selectedTemplate])
@@ -272,6 +285,27 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
   }
 
   // Subscriber handlers
+  const handleAddSubscriber = async (e) => {
+    e.preventDefault()
+    setSubscriberFeedback('')
+    const trimmed = newSubscriberEmail.trim()
+    if (!trimmed || !trimmed.includes('@')) return
+
+    const res = await api.subscribeNewsletter(trimmed)
+    if (res && res.success) {
+      const fresh = await api.getSubscribers()
+      if (Array.isArray(fresh)) {
+        setSubscribers(fresh)
+        try { localStorage.setItem('fortress_newsletter_subscribers', JSON.stringify(fresh)) } catch {}
+      }
+      setNewSubscriberEmail('')
+      setSubscriberFeedback(res.message || `Added ${trimmed} to subscribers.`)
+      setTimeout(() => setSubscriberFeedback(''), 4000)
+    } else {
+      setSubscriberFeedback(res?.message || 'Unable to add subscriber right now.')
+    }
+  }
+
   const handleDeleteSubscriber = async (id) => {
     if (window.confirm('Remove subscriber from the newsletter list?')) {
       const res = await api.deleteSubscriber(id)
@@ -294,18 +328,76 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
     setTimeout(() => setCopiedHtml(false), 2500)
   }
 
-  const handleSendBroadcast = () => {
+  const handleSendTestNewsletter = async () => {
+    setBroadcastStatus({ type: '', text: '' })
+    setBroadcastTesting(true)
     const html = generateEmailHtml(selectedTemplate, customEmailData)
-    api.broadcastNewsletter({
+    const res = await api.sendTestNewsletter({
+      testEmail: adminEmail,
       subject: customEmailData.subject,
       headline: customEmailData.headline,
       lead: customEmailData.lead,
       ctaText: customEmailData.ctaText,
+      ctaLink: customEmailData.ctaUrl,
+      htmlContent: html
+    })
+    if (res && res.success) {
+      setBroadcastStatus({ type: 'success', text: res.message || `Test email sent to ${adminEmail}.` })
+    } else {
+      setBroadcastStatus({ type: 'error', text: res?.message || 'Failed to send test newsletter.' })
+    }
+    setBroadcastTesting(false)
+  }
+
+  const handleSendBroadcast = async () => {
+    setBroadcastStatus({ type: '', text: '' })
+    if (subscribers.length === 0) {
+      setBroadcastStatus({ type: 'error', text: 'No active subscribers found. Add subscribers or wait for readers to subscribe first.' })
+      return
+    }
+
+    setBroadcastSending(true)
+    const html = generateEmailHtml(selectedTemplate, customEmailData)
+    const res = await api.broadcastNewsletter({
+      subject: customEmailData.subject,
+      headline: customEmailData.headline,
+      lead: customEmailData.lead,
+      ctaText: customEmailData.ctaText,
+      ctaLink: customEmailData.ctaUrl,
       templateId: selectedTemplate.id,
       htmlContent: html
-    }).catch(err => console.warn('Newsletter broadcast error:', err))
-    setBroadcastSent(true)
-    setTimeout(() => setBroadcastSent(false), 3500)
+    })
+    if (res && res.success) {
+      setBroadcastStatus({ type: 'success', text: res.message || `Broadcast sent to ${subscribers.length} subscriber(s).` })
+    } else {
+      setBroadcastStatus({ type: 'error', text: res?.message || 'Failed to broadcast newsletter. Please check your session or Resend configuration.' })
+    }
+    setBroadcastSending(false)
+  }
+
+  // Contact direct reply via Resend
+  const handleSendDirectReply = async (e) => {
+    e.preventDefault()
+    if (!activeMessageDetail || !replyText.trim()) return
+    setReplySending(true)
+    setReplyFeedback({ type: '', text: '' })
+    const res = await api.replyToContactMessage(activeMessageDetail.id, {
+      subject: `Re: Your enquiry to Fortress Advisory`,
+      replyBody: replyText.trim(),
+      clientEmail: activeMessageDetail.email,
+      clientName: activeMessageDetail.fullName
+    })
+    if (res && res.success) {
+      setReplyFeedback({ type: 'success', text: res.message || `Reply sent to ${activeMessageDetail.email}.` })
+      setReplyText('')
+      const updated = messages.map(m => m.id === activeMessageDetail.id ? { ...m, status: 'Replied' } : m)
+      setMessages(updated)
+      setActiveMessageDetail(prev => ({ ...prev, status: 'Replied' }))
+      try { localStorage.setItem('fortress_contact_messages', JSON.stringify(updated)) } catch {}
+    } else {
+      setReplyFeedback({ type: 'error', text: res?.message || 'Failed to send reply email.' })
+    }
+    setReplySending(false)
   }
 
   // Settings Handlers
@@ -574,24 +666,30 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                 </div>
 
                 <div className="admin-panel__body">
-                  {messages.slice(0, 3).map(msg => (
-                    <div 
-                      key={msg.id} 
-                      className="admin-recent-row"
-                      onClick={() => {
-                        setActiveMessageDetail(msg)
-                        setActiveTab('messages')
-                      }}
-                    >
-                      <div className="admin-recent-row__info">
-                        <span className="admin-recent-row__title">{msg.fullName}</span>
-                        <span className="admin-recent-row__meta">{msg.organisation} &bull; {msg.date}</span>
+                  {messages.length === 0 ? (
+                    <p style={{ margin: 0, color: '#64748b', fontSize: '16px' }}>
+                      No contact enquiries received yet.
+                    </p>
+                  ) : (
+                    messages.slice(0, 3).map(msg => (
+                      <div 
+                        key={msg.id} 
+                        className="admin-recent-row"
+                        onClick={() => {
+                          setActiveMessageDetail(msg)
+                          setActiveTab('messages')
+                        }}
+                      >
+                        <div className="admin-recent-row__info">
+                          <span className="admin-recent-row__title">{msg.fullName}</span>
+                          <span className="admin-recent-row__meta">{msg.organisation || 'Individual Inquiry'} &bull; {msg.date}</span>
+                        </div>
+                        <span className={`admin-status-badge admin-status-badge--${msg.status.toLowerCase()}`}>
+                          {msg.status}
+                        </span>
                       </div>
-                      <span className={`admin-status-badge admin-status-badge--${msg.status.toLowerCase()}`}>
-                        {msg.status}
-                      </span>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -940,11 +1038,34 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                   </div>
 
                   <div className="admin-control-group">
+                    <label className="admin-control-label">Key Strategic Points (One per line)</label>
+                    <textarea
+                      rows="4"
+                      value={(customEmailData.takeaways || []).join('\n')}
+                      onChange={(e) => setCustomEmailData({
+                        ...customEmailData,
+                        takeaways: e.target.value.split('\n').filter(line => line.trim() !== '')
+                      })}
+                      className="admin-form-textarea"
+                    />
+                  </div>
+
+                  <div className="admin-control-group">
                     <label className="admin-control-label">Primary Button Text</label>
                     <input
                       type="text"
                       value={customEmailData.ctaText}
                       onChange={(e) => setCustomEmailData({ ...customEmailData, ctaText: e.target.value })}
+                      className="admin-form-input"
+                    />
+                  </div>
+
+                  <div className="admin-control-group">
+                    <label className="admin-control-label">Button Destination URL</label>
+                    <input
+                      type="url"
+                      value={customEmailData.ctaUrl}
+                      onChange={(e) => setCustomEmailData({ ...customEmailData, ctaUrl: e.target.value })}
                       className="admin-form-input"
                     />
                   </div>
@@ -962,18 +1083,32 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
                     <button
                       type="button"
+                      onClick={handleSendTestNewsletter}
+                      disabled={broadcastTesting}
+                      className="admin-btn admin-btn--outline"
+                    >
+                      <Mail size={18} />
+                      <span>{broadcastTesting ? 'Sending Test...' : `Send Test to ${adminEmail}`}</span>
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={handleSendBroadcast}
+                      disabled={broadcastSending}
                       className="admin-btn admin-btn--primary"
                     >
                       <Send size={18} />
-                      <span>{broadcastSent ? 'Broadcast Dispatched!' : `Send to ${subscribers.length} Subscribers`}</span>
+                      <span>
+                        {broadcastSending
+                          ? 'Sending Broadcast...'
+                          : `Send to ${subscribers.length} Subscriber${subscribers.length === 1 ? '' : 's'}`}
+                      </span>
                     </button>
                   </div>
 
-                  {broadcastSent && (
-                    <div className="admin-broadcast-success">
-                      <Check size={18} />
-                      <span>Broadcast dispatched to {subscribers.length} verified executive subscribers.</span>
+                  {broadcastStatus.text && (
+                    <div className={`admin-settings-alert admin-settings-alert--${broadcastStatus.type}`}>
+                      <span>{broadcastStatus.text}</span>
                     </div>
                   )}
 
@@ -1031,7 +1166,10 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                         <div className="email-preview-highlight">
                           <h4 className="email-preview-highlight-title">Key Strategic Points &amp; Radar Items</h4>
                           <ul className="email-preview-list">
-                            {selectedTemplate.defaultTakeaways.map((item, idx) => (
+                            {(customEmailData.takeaways && customEmailData.takeaways.length > 0
+                              ? customEmailData.takeaways
+                              : selectedTemplate.defaultTakeaways
+                            ).map((item, idx) => (
                               <li key={idx}>{item}</li>
                             ))}
                           </ul>
@@ -1039,7 +1177,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
 
                         <div className="email-preview-cta-wrap">
                           <a 
-                            href={selectedTemplate.ctaUrl} 
+                            href={customEmailData.ctaUrl || selectedTemplate.ctaUrl} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             className="email-preview-cta-btn"
@@ -1068,7 +1206,7 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
             {/* Sub-tab 2: Subscribers List */}
             {newsletterSubTab === 'subscribers' && (
               <div>
-                <div className="admin-toolbar">
+                <div className="admin-toolbar" style={{ flexWrap: 'wrap', gap: '12px' }}>
                   <div className="admin-search-wrap">
                     <Search size={18} className="admin-search-icon" />
                     <input 
@@ -1079,7 +1217,28 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                       className="admin-search-input"
                     />
                   </div>
+
+                  <form onSubmit={handleAddSubscriber} style={{ display: 'flex', gap: '10px', flex: '1 1 320px', maxWidth: '460px' }}>
+                    <input
+                      type="email"
+                      value={newSubscriberEmail}
+                      onChange={(e) => setNewSubscriberEmail(e.target.value)}
+                      placeholder="Add subscriber email..."
+                      className="admin-form-input"
+                      required
+                    />
+                    <button type="submit" className="admin-btn admin-btn--primary" style={{ whiteSpace: 'nowrap' }}>
+                      <Plus size={18} />
+                      <span>Add</span>
+                    </button>
+                  </form>
                 </div>
+
+                {subscriberFeedback && (
+                  <div className="admin-settings-alert admin-settings-alert--success" style={{ marginBottom: '16px' }}>
+                    <span>{subscriberFeedback}</span>
+                  </div>
+                )}
 
                 <div className="admin-table-wrap">
                   <table className="admin-table">
@@ -1643,6 +1802,36 @@ export default function AdminDashboard({ initialTab = 'overview' }) {
                   ))}
                 </div>
               </div>
+
+              <form onSubmit={handleSendDirectReply} className="admin-drawer-field" style={{ borderTop: '1px solid #e2e8f0', paddingTop: '18px' }}>
+                <label className="admin-drawer-label" htmlFor="direct-reply-body">
+                  Send Direct Reply (via Resend)
+                </label>
+                {replyFeedback.text && (
+                  <div className={`admin-settings-alert admin-settings-alert--${replyFeedback.type}`}>
+                    <span>{replyFeedback.text}</span>
+                  </div>
+                )}
+                <textarea
+                  id="direct-reply-body"
+                  rows="4"
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder={`Write your reply to ${activeMessageDetail.fullName}...`}
+                  className="admin-form-textarea"
+                  required
+                />
+                <div>
+                  <button
+                    type="submit"
+                    disabled={replySending}
+                    className="admin-btn admin-btn--primary"
+                  >
+                    <Send size={16} />
+                    <span>{replySending ? 'Sending Reply...' : 'Send Reply Email'}</span>
+                  </button>
+                </div>
+              </form>
             </div>
 
             <div className="admin-drawer-footer">

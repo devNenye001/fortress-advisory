@@ -267,7 +267,35 @@ export const api = {
       return await res.json();
     } catch (err) {
       console.warn('API error broadcasting newsletter:', err.message);
-      return null;
+      return { success: false, message: 'Unable to reach server to broadcast newsletter.' };
+    }
+  },
+
+  async sendTestNewsletter(testData) {
+    try {
+      const res = await fetch(`${API_BASE}/newsletter/test`, {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(testData)
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('API error sending test newsletter:', err.message);
+      return { success: false, message: 'Unable to reach server.' };
+    }
+  },
+
+  async unsubscribeNewsletter(email) {
+    try {
+      const res = await fetch(`${API_BASE}/newsletter/unsubscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('API error unsubscribing:', err.message);
+      return { success: false, message: 'Unable to reach server.' };
     }
   },
 

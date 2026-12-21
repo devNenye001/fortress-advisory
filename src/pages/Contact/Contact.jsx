@@ -34,6 +34,7 @@ export default function Contact() {
   })
   const [submitted, setSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -42,9 +43,14 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setSubmitError('')
     setIsSubmitting(true)
     try {
       const res = await api.submitContact(formData)
+      if (res && !res.fallback && res.success === false) {
+        setSubmitError(res.message || 'Please check your form entries and try again.')
+        return
+      }
       if (!res || res.fallback) {
         addContactMessage(formData)
       }
@@ -268,6 +274,12 @@ export default function Contact() {
                       className="contact-form__textarea"
                     />
                   </div>
+
+                  {submitError && (
+                    <div role="alert" style={{ color: '#991b1b', backgroundColor: '#fef2f2', padding: '12px 16px', borderRadius: '4px', marginBottom: '16px', fontSize: '16px' }}>
+                      {submitError}
+                    </div>
+                  )}
 
                   {/* Submit Button */}
                   <motion.button 
